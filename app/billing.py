@@ -91,9 +91,12 @@ class BillingService:
         patient = self.patients.get(appt.patient_id)
         doctor = self.doctors.get(appt.doctor_id)
         strategy = select_strategy(patient)
+        amount = strategy.compute(doctor.fee)
+        if patient.age < 18:
+            amount = round(amount * 0.9, 2)   # quick fix: child discount
         cur = self.conn.execute(
             "INSERT INTO invoices (appointment_id, amount, strategy) VALUES (?, ?, ?)",
-            (appointment_id, strategy.compute(doctor.fee), strategy.name))
+            (appointment_id, amount, strategy.name))
         self.conn.commit()
         return self.get(cur.lastrowid)
 

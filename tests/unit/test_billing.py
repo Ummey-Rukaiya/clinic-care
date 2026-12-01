@@ -107,3 +107,9 @@ def test_failed_payment_leaves_invoice_unpaid(billing, appointments, patient, do
 def test_get_missing_invoice(billing):
     with pytest.raises(NotFoundError):
         billing.get(3)
+
+def test_child_gets_10_percent_off(billing, appointments, patients, doctor):
+    child = patients.add("Little Rahim", "01712345679", 10, preferred_channel="sms")
+    a = appointments.book(child.id, doctor.id, TOMORROW_10)
+    appointments.complete(a.id)
+    assert billing.create_invoice(a.id).amount == 900.0
