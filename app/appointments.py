@@ -40,6 +40,14 @@ class AppointmentService:
         self.events.publish("appointment_cancelled", appt)
         return appt
 
+    def cancel_all(self):
+        """Cancel every booked appointment and return how many were cancelled."""
+        rows = self.conn.execute(
+            "SELECT id FROM appointments WHERE status = 'booked'").fetchall()
+        for row in rows:
+            self.cancel(row[0])
+        return len(rows)
+
     def complete(self, appointment_id):
         return self._change_status(appointment_id, "completed")
 

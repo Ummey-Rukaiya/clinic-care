@@ -129,6 +129,10 @@ def create_app(db_path=":memory:", clock=datetime.now, email_client=None,
     def cancel(appointment_id):
         return jsonify(appointments.cancel(appointment_id).to_dict())
 
+    @app.post("/api/appointments/cancel-all")
+    def cancel_all():
+        return jsonify(cancelled=appointments.cancel_all())
+
     @app.post("/api/appointments/<int:appointment_id>/complete")
     def complete(appointment_id):
         return jsonify(appointments.complete(appointment_id).to_dict())
