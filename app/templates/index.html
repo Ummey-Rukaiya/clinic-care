@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinic Care</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    fieldset { margin-bottom: 1.5rem; }
+    label { display: block; margin: .4rem 0; }
+    #result { padding: .6rem; background: #f3f3f3; border-radius: 6px; min-height: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Clinic Care</h1>
+  <p><a href="/docs">API documentation (Swagger UI)</a></p>
+
+  <fieldset>
+    <legend>Register patient</legend>
+    <form id="patient-form">
+      <label>Name <input id="p-name" required></label>
+      <label>Phone <input id="p-phone" required></label>
+      <label>Age <input id="p-age" type="number" required></label>
+      <label>Email <input id="p-email" type="email"></label>
+      <button id="p-submit" type="submit">Register</button>
+    </form>
+  </fieldset>
+
+  <fieldset>
+    <legend>Book appointment</legend>
+    <form id="book-form">
+      <label>Patient ID <input id="b-patient" type="number" required></label>
+      <label>Doctor ID <input id="b-doctor" type="number" required></label>
+      <label>Start <input id="b-start" type="datetime-local" required></label>
+      <button id="b-submit" type="submit">Book</button>
+    </form>
+  </fieldset>
+
+  <div id="result" role="status"></div>
+
+  <script>
+    async function send(url, body) {
+      const res = await fetch(url, {method: "POST",
+        headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+      return {ok: res.ok, data: await res.json()};
+    }
+    const out = document.getElementById("result");
+
+    document.getElementById("patient-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("p-email").value;
+      const r = await send("/api/patients", {
+        name: document.getElementById("p-name").value,
+        phone: document.getElementById("p-phone").value,
+        age: parseInt(document.getElementById("p-age").value, 10),
+        email: email || null,
+        preferred_channel: email ? "email" : "sms"});
+      out.textContent = r.ok ? "Patient registered with ID " + r.data.id : "Error: " + r.data.error;
+    });
+
+    document.getElementById("book-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const r = await send("/api/appointments", {
+        patient_id: parseInt(document.getElementById("b-patient").value, 10),
+        doctor_id: parseInt(document.getElementById("b-doctor").value, 10),
+        start: document.getElementById("b-start").value});
+      out.textContent = r.ok ? "Appointment booked: #" + r.data.id : "Error: " + r.data.error;
+    });
+  </script>
+</body>
+</html>
