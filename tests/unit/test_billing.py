@@ -2,8 +2,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from app.billing import (InsuranceFee, SdkPaymentAdapter, SeniorDiscountFee,
-                         StandardFee, select_strategy)
+from app.billing import (ChildDiscountFee, InsuranceFee, SdkPaymentAdapter,
+                         SeniorDiscountFee, StandardFee, select_strategy)
 from app.errors import ConflictError, NotFoundError, PaymentError
 from tests.conftest import TOMORROW_10
 
@@ -113,3 +113,11 @@ def test_child_gets_10_percent_off(billing, appointments, patients, doctor):
     a = appointments.book(child.id, doctor.id, TOMORROW_10)
     appointments.complete(a.id)
     assert billing.create_invoice(a.id).amount == 900.0
+
+def test_child_discount_is_10_percent():
+    assert ChildDiscountFee().compute(1000) == 900
+
+
+def test_strategy_selection_picks_child_fee(patients):
+    child = patients.add("C", "01712345671", 10, preferred_channel="sms")
+    assert isinstance(select_strategy(child), ChildDiscountFee)
