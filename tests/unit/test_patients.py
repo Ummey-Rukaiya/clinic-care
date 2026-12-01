@@ -50,3 +50,12 @@ def test_list_patients_in_id_order(patients):
     patients.add("A", "01712345678", 20, preferred_channel="sms")
     patients.add("B", "01712345679", 21, preferred_channel="sms")
     assert [p.name for p in patients.list()] == ["A", "B"]
+
+def test_search_finds_partial_name_ignoring_case(patients):
+    patients.add("Rahim Uddin", "01712345678", 30, preferred_channel="sms")
+    patients.add("Karim Ali", "01812345678", 40, preferred_channel="sms")
+    assert [p.name for p in patients.search("rah")] == ["Rahim Uddin"]
+
+
+def test_search_with_no_match_returns_empty_list(patients):
+    assert patients.search("zzz") == []
