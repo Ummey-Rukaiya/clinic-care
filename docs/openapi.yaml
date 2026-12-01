@@ -36,6 +36,18 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Patient"}
         "400": {$ref: "#/components/responses/BadRequest"}
+  /api/patients/search:
+    get:
+      summary: Search patients by part of the name
+      tags: [Patients]
+      parameters:
+        - {name: name, in: query, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Matching patients
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Patient"}}
   /api/patients/{id}:
     get:
       summary: Get one patient
