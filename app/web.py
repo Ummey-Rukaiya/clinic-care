@@ -84,6 +84,10 @@ def create_app(db_path=":memory:", clock=datetime.now, email_client=None,
     def list_patients():
         return jsonify([p.to_dict() for p in patients.list()])
 
+    @app.get("/api/patients/search")
+    def search_patients():
+        return jsonify([p.to_dict() for p in patients.search(request.args.get("name", ""))])
+
     @app.get("/api/patients/<int:patient_id>")
     def get_patient(patient_id):
         return jsonify(patients.get(patient_id).to_dict())

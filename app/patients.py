@@ -41,3 +41,9 @@ class PatientService:
     def list(self):
         rows = self.conn.execute("SELECT * FROM patients ORDER BY id").fetchall()
         return [Patient.from_row(r) for r in rows]
+
+    def search(self, text):
+        rows = self.conn.execute(
+            "SELECT * FROM patients WHERE lower(name) LIKE ? ORDER BY id",
+            (f"%{text.lower()}%",)).fetchall()
+        return [Patient.from_row(r) for r in rows]
