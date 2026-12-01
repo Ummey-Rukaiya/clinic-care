@@ -305,7 +305,7 @@ components:
         id: {type: integer}
         appointment_id: {type: integer}
         amount: {type: number}
-        strategy: {type: string, enum: [standard, senior, insurance]}
+        strategy: {type: string, enum: [standard, senior, insurance, child]}
         status: {type: string, enum: [unpaid, paid]}
         receipt: {type: string, nullable: true}
     DailyReport:

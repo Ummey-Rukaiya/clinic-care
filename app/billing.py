@@ -38,12 +38,19 @@ class InsuranceFee(FeeStrategy):
     def compute(self, base_fee):
         return round(base_fee * 0.30, 2)      # patient pays a 30% co-pay
 
+class ChildDiscountFee(FeeStrategy):
+    name = "child"
+
+    def compute(self, base_fee):
+        return round(base_fee * 0.90, 2)      # 10% off
 
 def select_strategy(patient):
     if patient.insured:
         return InsuranceFee()
     if patient.age >= 60:
         return SeniorDiscountFee()
+    if patient.age < 18:
+        return ChildDiscountFee()
     return StandardFee()
 
 
