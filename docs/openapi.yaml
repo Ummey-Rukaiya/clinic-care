@@ -1,0 +1,310 @@
+openapi: 3.0.3
+info:
+  title: Clinic Care API
+  version: 1.0.0
+  description: Appointment booking, billing and reporting for a small clinic.
+servers:
+  - url: http://127.0.0.1:5000
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200": {description: Service is running}
+  /api/patients:
+    get:
+      summary: List patients
+      tags: [Patients]
+      responses:
+        "200":
+          description: All patients
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Patient"}}
+    post:
+      summary: Register a patient
+      tags: [Patients]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PatientInput"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Patient"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+  /api/patients/{id}:
+    get:
+      summary: Get one patient
+      tags: [Patients]
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "200":
+          description: The patient
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Patient"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/doctors:
+    get:
+      summary: List doctors, optionally by specialty
+      tags: [Doctors]
+      parameters:
+        - {name: specialty, in: query, required: false, schema: {type: string}}
+      responses:
+        "200":
+          description: Matching doctors
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Doctor"}}
+    post:
+      summary: Add a doctor
+      tags: [Doctors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DoctorInput"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Doctor"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+  /api/doctors/{id}/slots:
+    get:
+      summary: Free hourly slots for a doctor on a day
+      tags: [Doctors]
+      parameters:
+        - {$ref: "#/components/parameters/Id"}
+        - {name: date, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        "200":
+          description: Free slots (ISO datetimes)
+          content:
+            application/json:
+              schema: {type: array, items: {type: string, format: date-time}}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/appointments:
+    get:
+      summary: List appointments
+      tags: [Appointments]
+      parameters:
+        - {name: date, in: query, required: false, schema: {type: string, format: date}}
+        - {name: doctor_id, in: query, required: false, schema: {type: integer}}
+      responses:
+        "200":
+          description: Appointments ordered by start time
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Appointment"}}
+    post:
+      summary: Book an appointment
+      tags: [Appointments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AppointmentInput"}
+      responses:
+        "201":
+          description: Booked
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Appointment"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/appointments/{id}/cancel:
+    post:
+      summary: Cancel a booked appointment
+      tags: [Appointments]
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Appointment"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/appointments/{id}/complete:
+    post:
+      summary: Mark a booked appointment as completed
+      tags: [Appointments]
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "200":
+          description: Completed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Appointment"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/appointments/{id}/invoice:
+    post:
+      summary: Create the invoice for a completed appointment
+      tags: [Billing]
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "201":
+          description: Invoice created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Invoice"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/invoices/{id}:
+    get:
+      summary: Get an invoice
+      tags: [Billing]
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "200":
+          description: The invoice
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Invoice"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/invoices/{id}/pay:
+    post:
+      summary: Pay an invoice through the payment gateway
+      tags: [Billing]
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "200":
+          description: Paid
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Invoice"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "502":
+          description: Payment provider failed or declined
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+  /api/reports/daily:
+    get:
+      summary: Appointment counts and revenue for one day
+      tags: [Reports]
+      parameters:
+        - {name: date, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        "200":
+          description: Daily summary
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DailyReport"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer}
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Conflict:
+      description: Action not allowed in the current state
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+    PatientInput:
+      type: object
+      required: [name, phone, age]
+      properties:
+        name: {type: string}
+        phone: {type: string, example: "01712345678"}
+        age: {type: integer, minimum: 0, maximum: 120}
+        email: {type: string, nullable: true}
+        insured: {type: boolean, default: false}
+        preferred_channel: {type: string, enum: [email, sms], default: email}
+    Patient:
+      type: object
+      required: [id, name, phone, email, age, insured, preferred_channel]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        phone: {type: string}
+        email: {type: string, nullable: true}
+        age: {type: integer}
+        insured: {type: boolean}
+        preferred_channel: {type: string, enum: [email, sms]}
+    DoctorInput:
+      type: object
+      required: [name, specialty, fee]
+      properties:
+        name: {type: string}
+        specialty: {type: string}
+        fee: {type: number, exclusiveMinimum: true, minimum: 0}
+        start_hour: {type: integer, default: 9}
+        end_hour: {type: integer, default: 17}
+    Doctor:
+      type: object
+      required: [id, name, specialty, fee, start_hour, end_hour]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        specialty: {type: string}
+        fee: {type: number}
+        start_hour: {type: integer}
+        end_hour: {type: integer}
+    AppointmentInput:
+      type: object
+      required: [patient_id, doctor_id, start]
+      properties:
+        patient_id: {type: integer}
+        doctor_id: {type: integer}
+        start: {type: string, example: "2026-12-10T10:00"}
+    Appointment:
+      type: object
+      required: [id, patient_id, doctor_id, start, status]
+      properties:
+        id: {type: integer}
+        patient_id: {type: integer}
+        doctor_id: {type: integer}
+        start: {type: string}
+        status: {type: string, enum: [booked, completed, cancelled]}
+    Invoice:
+      type: object
+      required: [id, appointment_id, amount, strategy, status, receipt]
+      properties:
+        id: {type: integer}
+        appointment_id: {type: integer}
+        amount: {type: number}
+        strategy: {type: string, enum: [standard, senior, insurance]}
+        status: {type: string, enum: [unpaid, paid]}
+        receipt: {type: string, nullable: true}
+    DailyReport:
+      type: object
+      required: [date, appointments, revenue]
+      properties:
+        date: {type: string, format: date}
+        appointments:
+          type: object
+          properties:
+            booked: {type: integer}
+            completed: {type: integer}
+            cancelled: {type: integer}
+        revenue: {type: number}
