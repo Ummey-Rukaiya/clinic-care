@@ -1,0 +1,18 @@
+.......................                                                  [100%]
+95 passed, 1 skipped in 0.55s
+
+File                      Stmts   Miss   Cover
+app/__init__.py               3      1     67%
+app/appointments.py          75      2     97%
+app/billing.py               82      3     96%
+app/clients.py               15      4     73%
+app/db.py                     9      1     89%
+app/doctors.py               35      2     94%
+app/errors.py                11      1     91%
+app/events.py                15      2     87%
+app/models.py                61      1     98%
+app/notifications.py         45      2     96%
+app/patients.py              37      2     95%
+app/reports.py               16      1     94%
+app/web.py                  114      2     98%
+TOTAL                       518     24     95%
