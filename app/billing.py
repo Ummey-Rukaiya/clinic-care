@@ -38,12 +38,19 @@ class InsuranceFee(FeeStrategy):
     def compute(self, base_fee):
         return round(base_fee * 0.30, 2)      # patient pays a 30% co-pay
 
+class ChildDiscountFee(FeeStrategy):
+    name = "child"
+
+    def compute(self, base_fee):
+        return round(base_fee * 0.90, 2)      # 10% off
 
 def select_strategy(patient):
     if patient.insured:
         return InsuranceFee()
     if patient.age >= 60:
         return SeniorDiscountFee()
+    if patient.age < 18:
+        return ChildDiscountFee()
     return StandardFee()
 
 
@@ -91,12 +98,9 @@ class BillingService:
         patient = self.patients.get(appt.patient_id)
         doctor = self.doctors.get(appt.doctor_id)
         strategy = select_strategy(patient)
-        amount = strategy.compute(doctor.fee)
-        if patient.age < 18:
-            amount = round(amount * 0.9, 2)   # quick fix: child discount
         cur = self.conn.execute(
             "INSERT INTO invoices (appointment_id, amount, strategy) VALUES (?, ?, ?)",
-            (appointment_id, amount, strategy.name))
+            (appointment_id, strategy.compute(doctor.fee), strategy.name))
         self.conn.commit()
         return self.get(cur.lastrowid)
 
