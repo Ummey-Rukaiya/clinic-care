@@ -46,6 +46,7 @@ class ChildDiscountFee(FeeStrategy):
 
 def select_strategy(patient):
     # staff rule goes here
+    # vip rule goes here
     if patient.insured:
         return InsuranceFee()
     if patient.age >= 60:
