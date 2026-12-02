@@ -33,8 +33,12 @@ def _parse_day(value):
 
 
 def create_app(db_path=":memory:", clock=datetime.now, email_client=None,
-               sms_client=None, payment_sdk=None):
-    """Application factory. Every external dependency can be injected."""
+               sms_client=None, payment_sdk=None, welcome_email=False):
+    """Application factory. Every external dependency can be injected.
+
+    welcome_email: when True, a newly registered patient gets a welcome message
+    on their preferred channel. It is off by default so tests stay unchanged.
+    """
     app = Flask(__name__)
     conn = db.connect(db_path)
 
@@ -78,6 +82,8 @@ def create_app(db_path=":memory:", clock=datetime.now, email_client=None,
                          email=data.get("email"),
                          insured=data.get("insured", False),
                          preferred_channel=data.get("preferred_channel", "email"))
+        if welcome_email:
+            bus.publish("patient_registered", p)
         return jsonify(p.to_dict()), 201
 
     @app.get("/api/patients")

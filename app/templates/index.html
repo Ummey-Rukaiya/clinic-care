@@ -5,67 +5,346 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Clinic Care</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
-    fieldset { margin-bottom: 1.5rem; }
-    label { display: block; margin: .4rem 0; }
-    #result { padding: .6rem; background: #f3f3f3; border-radius: 6px; min-height: 1.5rem; }
+    :root { --ink:#1d2b3a; --accent:#2a7f8e; --bg:#f5f8fa; --card:#fff; --line:#cfd9df; --bad:#b3261e; --good:#1b6e3c; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 1.2rem auto; padding: 0 1rem 3rem; color: var(--ink); background: var(--bg); }
+    h1 { margin: .2rem 0 .4rem; }
+    h2 { font-size: 1.05rem; margin: 1.6rem 0 .6rem; color: var(--accent); }
+    a { color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+    fieldset { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .6rem 1rem 1rem; }
+    legend { font-weight: 600; padding: 0 .4rem; }
+    label { display: block; margin: .45rem 0; font-size: .92rem; }
+    input, select { width: 100%; padding: .4rem; border: 1px solid var(--line); border-radius: 5px; font: inherit; }
+    input[type=checkbox] { width: auto; }
+    .row { display: flex; gap: .6rem; } .row > * { flex: 1; }
+    button { font: inherit; padding: .4rem .8rem; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 5px; cursor: pointer; }
+    button.alt { background: #fff; color: var(--accent); }
+    button.danger { background: #fff; color: var(--bad); border-color: var(--bad); }
+    button.small { padding: .15rem .5rem; font-size: .82rem; }
+    #result { position: sticky; top: 0; z-index: 5; padding: .7rem .9rem; background: #eef1f3; border: 1px solid var(--line);
+              border-radius: 6px; min-height: 2.6rem; margin: .8rem 0; font-weight: 500; }
+    #result.good { background: #e6f4ea; border-color: #9bd0ad; color: var(--good); }
+    #result.bad { background: #fdecea; border-color: #f0a8a2; color: var(--bad); }
+    .box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .5rem; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+    th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #e4eaee; vertical-align: top; }
+    th { color: #51636f; font-weight: 600; }
+    .muted { color: #6b7c88; margin: .4rem; font-size: .9rem; }
+    .slots { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+    .hint { font-size: .85rem; color: #51636f; margin: .2rem 0 .6rem; }
   </style>
 </head>
 <body>
   <h1>Clinic Care</h1>
   <p><a href="/docs">API documentation (Swagger UI)</a></p>
-
-  <fieldset>
-    <legend>Register patient</legend>
-    <form id="patient-form">
-      <label>Name <input id="p-name" required></label>
-      <label>Phone <input id="p-phone" required></label>
-      <label>Age <input id="p-age" type="number" required></label>
-      <label>Email <input id="p-email" type="email"></label>
-      <button id="p-submit" type="submit">Register</button>
-    </form>
-  </fieldset>
-
-  <fieldset>
-    <legend>Book appointment</legend>
-    <form id="book-form">
-      <label>Patient ID <input id="b-patient" type="number" required></label>
-      <label>Doctor ID <input id="b-doctor" type="number" required></label>
-      <label>Start <input id="b-start" type="datetime-local" required></label>
-      <button id="b-submit" type="submit">Book</button>
-    </form>
-  </fieldset>
+  <p class="hint">Start here: 1) add a doctor, 2) register a patient, 3) book a free slot. Then manage the visit in the Appointments list.</p>
 
   <div id="result" role="status"></div>
 
+  <div class="grid">
+    <fieldset>
+      <legend>Register patient</legend>
+      <form id="patient-form">
+        <label>Name <input id="p-name" required></label>
+        <label>Phone <input id="p-phone" required></label>
+        <label>Age <input id="p-age" type="number" min="0" required></label>
+        <label>Email <input id="p-email" type="email"></label>
+        <label>Send messages by
+          <select id="p-channel">
+            <option value="auto">Automatic (email if given, otherwise SMS)</option>
+            <option value="email">Email</option>
+            <option value="sms">SMS</option>
+          </select>
+        </label>
+        <label><input id="p-insured" type="checkbox"> Patient is insured</label>
+        <button id="p-submit" type="submit">Register</button>
+      </form>
+    </fieldset>
+
+    <fieldset>
+      <legend>Add doctor</legend>
+      <form id="doctor-form">
+        <label>Name <input id="d-name" required></label>
+        <label>Specialty <input id="d-specialty" required></label>
+        <label>Consultation fee <input id="d-fee" type="number" min="1" step="0.01" required></label>
+        <div class="row">
+          <label>Starts at (hour) <input id="d-start" type="number" min="0" max="23" value="9" required></label>
+          <label>Ends at (hour) <input id="d-end" type="number" min="1" max="24" value="17" required></label>
+        </div>
+        <button id="d-submit" type="submit">Add doctor</button>
+      </form>
+    </fieldset>
+
+    <fieldset>
+      <legend>Book appointment</legend>
+      <form id="book-form">
+        <label>Patient ID <input id="b-patient" type="number" required></label>
+        <label>Doctor ID <input id="b-doctor" type="number" required></label>
+        <label>Start <input id="b-start" type="datetime-local" step="3600" required></label>
+        <button id="b-submit" type="submit">Book</button>
+      </form>
+      <hr style="border:0;border-top:1px solid var(--line);margin:.9rem 0">
+      <label>See free slots for the doctor above on
+        <input id="s-date" type="date"></label>
+      <button id="s-show" type="button" class="alt">Show free slots</button>
+      <div id="slots" class="slots"></div>
+    </fieldset>
+  </div>
+
+  <h2>Doctors</h2>
+  <div class="row" style="margin-bottom:.5rem">
+    <input id="f-specialty" placeholder="Filter by specialty">
+    <button id="f-specialty-btn" type="button" class="alt" style="flex:0 0 auto">Filter</button>
+  </div>
+  <div id="doctors" class="box"></div>
+
+  <h2>Patients</h2>
+  <div class="row" style="margin-bottom:.5rem">
+    <input id="f-name" placeholder="Search patients by name">
+    <button id="f-name-btn" type="button" class="alt" style="flex:0 0 auto">Search</button>
+  </div>
+  <div id="patients" class="box"></div>
+
+  <h2>Appointments</h2>
+  <div class="row" style="margin-bottom:.5rem">
+    <input id="a-date" type="date" title="Show only this day">
+    <button id="a-btn" type="button" class="alt" style="flex:0 0 auto">Show day</button>
+    <button id="a-all" type="button" class="alt" style="flex:0 0 auto">Show all</button>
+  </div>
+  <div id="appointments" class="box"></div>
+
+  <h2>Invoice and payment</h2>
+  <fieldset>
+    <legend>Look up, then pay</legend>
+    <div class="row">
+      <input id="i-id" type="number" min="1" placeholder="Invoice ID">
+      <button id="i-show" type="button" class="alt" style="flex:0 0 auto">Show</button>
+      <button id="i-pay" type="button" style="flex:0 0 auto">Pay</button>
+    </div>
+    <p id="invoice" class="muted">Complete an appointment, click "Create invoice", then pay it here.</p>
+  </fieldset>
+
+  <h2>Daily report</h2>
+  <div class="row" style="margin-bottom:.5rem">
+    <input id="r-date" type="date">
+    <button id="r-btn" type="button" class="alt" style="flex:0 0 auto">Show report</button>
+  </div>
+  <div id="report" class="box"></div>
+
   <script>
-    async function send(url, body) {
-      const res = await fetch(url, {method: "POST",
-        headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
-      return {ok: res.ok, data: await res.json()};
+    const $ = (id) => document.getElementById(id);
+    const out = $("result");
+    let patientsById = {}, doctorsById = {}, allDoctors = [];
+
+    function say(message, bad) {
+      out.textContent = message;
+      out.className = bad ? "bad" : "good";
     }
-    const out = document.getElementById("result");
 
-    document.getElementById("patient-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = document.getElementById("p-email").value;
-      const r = await send("/api/patients", {
-        name: document.getElementById("p-name").value,
-        phone: document.getElementById("p-phone").value,
-        age: parseInt(document.getElementById("p-age").value, 10),
-        email: email || null,
-        preferred_channel: email ? "email" : "sms"});
-      out.textContent = r.ok ? "Patient registered with ID " + r.data.id : "Error: " + r.data.error;
+    async function api(method, url, body) {
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: body ? {"Content-Type": "application/json"} : {},
+          body: body ? JSON.stringify(body) : undefined});
+        let data;
+        try { data = await res.json(); }
+        catch (_) { data = {error: "Unexpected server response (" + res.status + ")"}; }
+        return {ok: res.ok, data};
+      } catch (_) {
+        return {ok: false, data: {error: "Cannot reach the server. Is python run.py still running?"}};
+      }
+    }
+
+    function cell(value) {
+      const td = document.createElement("td");
+      if (value instanceof Node) td.appendChild(value);
+      else td.textContent = value == null ? "" : String(value);
+      return td;
+    }
+    function button(label, onClick, cls) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.className = "small " + (cls || "alt");
+      b.addEventListener("click", onClick);
+      return b;
+    }
+    function render(id, headers, rows, emptyMessage) {
+      const box = $(id);
+      box.replaceChildren();
+      if (!rows.length) {
+        const p = document.createElement("p");
+        p.className = "muted"; p.textContent = emptyMessage;
+        box.appendChild(p); return;
+      }
+      const table = document.createElement("table");
+      const head = table.createTHead().insertRow();
+      headers.forEach((h) => { const th = document.createElement("th"); th.textContent = h; head.appendChild(th); });
+      const body = table.createTBody();
+      rows.forEach((r) => { const tr = body.insertRow(); r.forEach((c) => tr.appendChild(cell(c))); });
+      box.appendChild(table);
+    }
+    function when(iso) { return String(iso || "").replace("T", " "); }
+    function useValue(inputId, value) { $(inputId).value = value; $(inputId).focus(); }
+
+    // ---------- doctors ----------
+    function showDoctors() {
+      const f = $("f-specialty").value.trim().toLowerCase();
+      const list = allDoctors.filter((d) => !f || String(d.specialty).toLowerCase().includes(f));
+      render("doctors", ["ID", "Name", "Specialty", "Fee", "Hours", ""],
+        list.map((d) => [d.id, d.name, d.specialty, d.fee, d.start_hour + ":00 - " + d.end_hour + ":00",
+                         button("Use for booking", () => useValue("b-doctor", d.id))]),
+        allDoctors.length ? "No doctor matches that specialty." : "No doctors yet. Add one with the form above.");
+    }
+    async function loadDoctors() {
+      const r = await api("GET", "/api/doctors");
+      if (!r.ok) return say("Error: " + r.data.error, true);
+      allDoctors = r.data; doctorsById = {};
+      allDoctors.forEach((d) => { doctorsById[d.id] = d; });
+      showDoctors();
+    }
+
+    // ---------- patients ----------
+    async function loadPatients() {
+      const all = await api("GET", "/api/patients");
+      if (!all.ok) return say("Error: " + all.data.error, true);
+      patientsById = {};
+      all.data.forEach((p) => { patientsById[p.id] = p; });
+      let list = all.data;
+      const term = $("f-name").value.trim();
+      if (term) {
+        const found = await api("GET", "/api/patients/search?name=" + encodeURIComponent(term));
+        if (found.ok) list = found.data;
+      }
+      render("patients", ["ID", "Name", "Phone", "Age", "Email", "Insured", "Channel", ""],
+        list.map((p) => [p.id, p.name, p.phone, p.age, p.email || "-", p.insured ? "Yes" : "No",
+                         p.preferred_channel, button("Use for booking", () => useValue("b-patient", p.id))]),
+        term ? "No patient matches that name." : "No patients yet. Register one with the form above.");
+    }
+
+    // ---------- appointments ----------
+    async function loadAppointments() {
+      const day = $("a-date").value;
+      const r = await api("GET", "/api/appointments" + (day ? "?date=" + day : ""));
+      if (!r.ok) return say("Error: " + r.data.error, true);
+      render("appointments", ["ID", "Patient", "Doctor", "Start", "Status", "Actions"],
+        r.data.map((a) => {
+          const actions = document.createElement("span");
+          if (a.status === "booked") {
+            actions.append(button("Cancel", () => changeStatus(a.id, "cancel"), "danger"), " ",
+                           button("Complete", () => changeStatus(a.id, "complete")));
+          } else if (a.status === "completed") {
+            actions.append(button("Create invoice", () => makeInvoice(a.id)));
+          }
+          const p = patientsById[a.patient_id], d = doctorsById[a.doctor_id];
+          return [a.id, p ? p.name + " (#" + p.id + ")" : "#" + a.patient_id,
+                  d ? d.name + " (#" + d.id + ")" : "#" + a.doctor_id, when(a.start), a.status, actions];
+        }),
+        "No appointments to show.");
+    }
+    async function changeStatus(id, what) {
+      if (what === "cancel" && !confirm("Cancel appointment #" + id + "? The patient will be notified.")) return;
+      const r = await api("POST", "/api/appointments/" + id + "/" + what);
+      say(r.ok ? "Appointment #" + id + " " + (what === "cancel" ? "cancelled." : "marked as completed.")
+               : "Error: " + r.data.error, !r.ok);
+      loadAppointments();
+    }
+
+    // ---------- invoices ----------
+    function showInvoice(inv) {
+      $("invoice").textContent = "Invoice #" + inv.id + " | Appointment #" + inv.appointment_id +
+        " | Amount: " + inv.amount + " | Pricing rule: " + inv.strategy + " | Status: " + inv.status +
+        (inv.receipt ? " | Receipt: " + inv.receipt : "");
+    }
+    async function makeInvoice(appointmentId) {
+      const r = await api("POST", "/api/appointments/" + appointmentId + "/invoice");
+      if (!r.ok) return say("Error: " + r.data.error, true);
+      $("i-id").value = r.data.id; showInvoice(r.data);
+      say("Invoice #" + r.data.id + " created for appointment #" + appointmentId + ". Amount: " + r.data.amount);
+    }
+    $("i-show").addEventListener("click", async () => {
+      const id = $("i-id").value;
+      if (!id) return say("Enter an invoice ID first.", true);
+      const r = await api("GET", "/api/invoices/" + id);
+      if (!r.ok) return say("Error: " + r.data.error, true);
+      showInvoice(r.data); say("Invoice #" + id + " loaded.");
+    });
+    $("i-pay").addEventListener("click", async () => {
+      const id = $("i-id").value;
+      if (!id) return say("Enter an invoice ID first.", true);
+      const r = await api("POST", "/api/invoices/" + id + "/pay");
+      if (!r.ok) return say("Error: " + r.data.error, true);
+      showInvoice(r.data); say("Invoice #" + id + " paid. Receipt: " + r.data.receipt);
     });
 
-    document.getElementById("book-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const r = await send("/api/appointments", {
-        patient_id: parseInt(document.getElementById("b-patient").value, 10),
-        doctor_id: parseInt(document.getElementById("b-doctor").value, 10),
-        start: document.getElementById("b-start").value});
-      out.textContent = r.ok ? "Appointment booked: #" + r.data.id : "Error: " + r.data.error;
+    // ---------- report ----------
+    $("r-btn").addEventListener("click", async () => {
+      const day = $("r-date").value;
+      if (!day) return say("Choose a date for the report.", true);
+      const r = await api("GET", "/api/reports/daily?date=" + day);
+      if (!r.ok) return say("Error: " + r.data.error, true);
+      render("report", ["Item", "Value"],
+        Object.entries(r.data).map(([k, v]) => [k.replace(/_/g, " "), typeof v === "object" ? JSON.stringify(v) : v]),
+        "Nothing to report.");
+      say("Report for " + day + " loaded.");
     });
+
+    // ---------- forms ----------
+    $("patient-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = $("p-email").value.trim();
+      let channel = $("p-channel").value;
+      if (channel === "auto") channel = email ? "email" : "sms";
+      if (channel === "email" && !email) return say("Enter an email address to use email messages.", true);
+      const r = await api("POST", "/api/patients", {
+        name: $("p-name").value, phone: $("p-phone").value,
+        age: parseInt($("p-age").value, 10), email: email || null,
+        insured: $("p-insured").checked, preferred_channel: channel});
+      if (r.ok) { $("patient-form").reset(); loadPatients(); }
+      say(r.ok ? "Patient registered with ID " + r.data.id : "Error: " + r.data.error, !r.ok);
+    });
+
+    $("doctor-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const r = await api("POST", "/api/doctors", {
+        name: $("d-name").value, specialty: $("d-specialty").value,
+        fee: parseFloat($("d-fee").value),
+        start_hour: parseInt($("d-start").value, 10), end_hour: parseInt($("d-end").value, 10)});
+      if (r.ok) { $("doctor-form").reset(); loadDoctors(); }
+      say(r.ok ? "Doctor added with ID " + r.data.id : "Error: " + r.data.error, !r.ok);
+    });
+
+    $("book-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const r = await api("POST", "/api/appointments", {
+        patient_id: parseInt($("b-patient").value, 10),
+        doctor_id: parseInt($("b-doctor").value, 10),
+        start: $("b-start").value});
+      if (r.ok) { loadAppointments(); $("slots").replaceChildren(); }
+      say(r.ok ? "Appointment booked: #" + r.data.id : "Error: " + r.data.error, !r.ok);
+    });
+
+    $("s-show").addEventListener("click", async () => {
+      const doctor = $("b-doctor").value, day = $("s-date").value;
+      if (!doctor || !day) return say("Enter a Doctor ID above and choose a date first.", true);
+      const r = await api("GET", "/api/doctors/" + doctor + "/slots?date=" + day);
+      if (!r.ok) return say("Error: " + r.data.error, true);
+      const box = $("slots"); box.replaceChildren();
+      if (!r.data.length) { box.textContent = "No free slots on that day."; return; }
+      r.data.forEach((s) => box.appendChild(button(s.slice(11), () => { $("b-start").value = s; })));
+      say("Click a time to fill the Start field, then press Book.");
+    });
+
+    // ---------- filters and startup ----------
+    $("f-specialty-btn").addEventListener("click", showDoctors);
+    $("f-specialty").addEventListener("input", showDoctors);
+    $("f-name-btn").addEventListener("click", loadPatients);
+    $("a-btn").addEventListener("click", loadAppointments);
+    $("a-all").addEventListener("click", () => { $("a-date").value = ""; loadAppointments(); });
+
+    const today = new Date().toLocaleDateString("en-CA");
+    $("r-date").value = today; $("s-date").value = today;
+    (async () => { await Promise.all([loadDoctors(), loadPatients()]); loadAppointments(); })();
   </script>
 </body>
 </html>
