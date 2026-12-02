@@ -56,9 +56,15 @@ class AppointmentNotificationObserver:
     def on_cancelled(self, appt):
         self._notify(appt, "cancelled")
 
+    def on_registered(self, patient):
+        text = (f"Hello {patient.name}, welcome to Clinic Care. "
+                f"You are registered as patient number {patient.id}.")
+        self.factory.create(patient.preferred_channel).send(patient, text)
+
     def attach(self, bus):
         bus.subscribe("appointment_booked", self.on_booked)
         bus.subscribe("appointment_cancelled", self.on_cancelled)
+        bus.subscribe("patient_registered", self.on_registered)
 
     def _notify(self, appt, what):
         patient = self.patients.get(appt.patient_id)
